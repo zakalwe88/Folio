@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Folio">
+  <meta name="theme-color" content="#FAF8F5">
+  <link id="folio-icon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23B45309'/%3E%3Cpath d='M48 54c0-6 5-10 11-10h24c5 0 7 4 7 8v84c0-4-4-8-10-8H59c-6 0-11-4-11-10V54zm84 0c0-6-5-10-11-10H97c-5 0-7 4-7 8v84c0-4 4-8 10-8h21c6 0 11-4 11-10V54z' fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link id="folio-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23B45309'/%3E%3Cpath d='M48 54c0-6 5-10 11-10h24c5 0 7 4 7 8v84c0-4-4-8-10-8H59c-6 0-11-4-11-10V54zm84 0c0-6-5-10-11-10H97c-5 0-7 4-7 8v84c0-4 4-8 10-8h21c6 0 11-4 11-10V54z' fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Folio%20Book%20Tracker%22%2C%22short_name%22%3A%22Folio%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23FAF8F5%22%2C%22theme_color%22%3A%22%23B45309%22%7D">
+  <title>Folio — Personal Book Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
+          },
+          colors: {
+            paper: '#FAF8F5',
+            ink: '#1C1917',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .book-spine {
+      position: relative;
+      box-shadow: inset 10px 0 18px -10px rgba(0, 0, 0, 0.35),
+                  inset -2px 0 4px rgba(255, 255, 255, 0.12),
+                  0 6px 14px -4px rgba(0, 0, 0, 0.16);
+    }
+
+    .book-spine::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(120, 113, 108, 0.3);
+      border-radius: 9999px;
+    }
+
+    /* Hide scrollbar for horizontal tab strip on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-paper text-ink dark:bg-stone-950 dark:text-stone-100 min-h-screen transition-colors duration-200">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-paper/90 dark:bg-stone-950/90 backdrop-blur-md border-b border-stone-200 dark:border-stone-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-amber-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg font-bold tracking-tight leading-tight truncate">Folio</h1>
+          <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-tight hidden sm:block">Private, ad-free book tracker</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-nav-library" type="button" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900">
+          Library
+        </button>
+        <button id="btn-nav-stats" type="button" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800">
+          Stats
+        </button>
+
+        <div class="h-5 w-px bg-stone-200 dark:bg-stone-800 mx-0.5 hidden sm:block"></div>
+
+        <button id="btn-data-modal" type="button" title="Import / Export Data" class="p-2 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 transition-colors" aria-label="Import or Export Data">
+          <i data-lucide="database" class="w-4 h-4"></i>
+        </button>
+
+        <button id="btn-theme-toggle" type="button" title="Toggle dark mode" class="p-2 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 transition-colors" aria-label="Toggle dark mode">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+
+        <button id="btn-add-book" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold shadow-sm transition-colors shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Add Book</span>
+          <span class="sm:hidden">Add</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Summary & Goal Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+        <div class="flex items-center justify-between text-stone-500 dark:text-stone-400 text-xs font-medium">
+          <span>Finished</span>
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpi-finished" class="text-2xl font-bold tracking-tight">0</span>
+          <span id="kpi-finished-year" class="text-xs text-stone-500 dark:text-stone-400">0 in 2026</span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+        <div class="flex items-center justify-between text-stone-500 dark:text-stone-400 text-xs font-medium">
+          <span>Reading Now</span>
+          <i data-lucide="book-open-check" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpi-reading" class="text-2xl font-bold tracking-tight">0</span>
+          <span class="text-xs text-stone-500 dark:text-stone-400">active</span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+        <div class="flex items-center justify-between text-stone-500 dark:text-stone-400 text-xs font-medium">
+          <span>Pages Logged</span>
+          <i data-lucide="layers" class="w-4 h-4 text-amber-600 dark:text-amber-400"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpi-pages" class="text-2xl font-bold tracking-tight">0</span>
+          <span class="text-xs text-stone-500 dark:text-stone-400">pages</span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+        <div class="flex items-center justify-between text-stone-500 dark:text-stone-400 text-xs font-medium">
+          <span>Avg Rating</span>
+          <i data-lucide="star" class="w-4 h-4 text-amber-500 fill-amber-500"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpi-rating" class="text-2xl font-bold tracking-tight">—</span>
+          <span id="kpi-rated-count" class="text-xs text-stone-500 dark:text-stone-400">0 rated</span>
+        </div>
+      </div>
+
+      <div class="col-span-2 lg:col-span-1 bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span id="goal-label" class="text-xs font-medium text-stone-500 dark:text-stone-400">2026 Goal</span>
+          <button id="btn-edit-goal" type="button" class="text-xs font-medium text-amber-700 dark:text-amber-400 hover:underline">Edit</button>
+        </div>
+        <div class="mt-2">
+          <div class="flex items-baseline justify-between text-sm font-semibold">
+            <span id="goal-fraction">0 / 12</span>
+            <span id="goal-percent" class="text-xs text-stone-500 dark:text-stone-400">0%</span>
+          </div>
+          <div class="mt-1.5 h-2 w-full rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden">
+            <div id="goal-bar" class="h-full rounded-full bg-amber-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIBRARY VIEW -->
+    <section id="view-library" class="space-y-4">
+      <!-- Filter & Toolbar -->
+      <div class="bg-white dark:bg-stone-900 rounded-2xl p-3 sm:p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm space-y-3">
+        <!-- Shelf Tabs -->
+        <div id="shelf-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Search, Genre, Sort, Layout -->
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="input-search" type="text" placeholder="Search title, author, genre, or notes..." class="w-full pl-9 pr-8 py-2 rounded-xl bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40 focus:border-amber-600">
+            <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200" aria-label="Clear search">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+            <select id="select-genre" aria-label="Filter by genre" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40">
+              <option value="all">All Genres</option>
+            </select>
+
+            <select id="select-sort" aria-label="Sort books" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40">
+              <option value="updated">Recently Updated</option>
+              <option value="rating">Highest Rated</option>
+              <option value="finished">Date Finished</option>
+              <option value="title">Title (A–Z)</option>
+              <option value="author">Author (A–Z)</option>
+            </select>
+
+            <div class="inline-flex rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/80 p-0.5 shrink-0">
+              <button id="btn-layout-grid" type="button" title="Shelf grid view" class="p-1.5 rounded-lg transition-colors bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-sm" aria-label="Grid view">
+                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+              </button>
+              <button id="btn-layout-list" type="button" title="Compact list view" class="p-1.5 rounded-lg transition-colors text-stone-500 dark:text-stone-400" aria-label="List view">
+                <i data-lucide="list" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Books Container -->
+      <div id="books-container"></div>
+    </section>
+
+    <!-- STATS VIEW -->
+    <section id="view-stats" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-stone-900 rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-semibold">Books Finished by Month</h2>
+              <p class="text-xs text-stone-500 dark:text-stone-400">Based on your finish dates in <span id="stats-year-label">2026</span></p>
+            </div>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-monthly"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-stone-900 rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-semibold">Library by Genre</h2>
+              <p class="text-xs text-stone-500 dark:text-stone-400">Distribution across all shelves</p>
+            </div>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-genres"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-stone-900 rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-semibold">Rating Distribution</h2>
+              <p class="text-xs text-stone-500 dark:text-stone-400">Half-star and full-star ratings</p>
+            </div>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-ratings"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-stone-900 rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm font-semibold">Reading Snapshot</h2>
+            <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Quick breakdown of your shelves and formats</p>
+            <div id="stats-breakdown" class="space-y-3"></div>
+          </div>
+          <div class="mt-5 pt-4 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
+            <span>All data is stored locally in your browser.</span>
+            <button id="btn-stats-export" type="button" class="font-medium text-amber-700 dark:text-amber-400 hover:underline">Export CSV</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ADD / EDIT BOOK MODAL -->
+  <div id="modal-book" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-stone-900 w-full max-w-xl max-h-[92vh] rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
+        <h2 id="modal-book-title" class="text-base font-bold">Add Book</h2>
+        <button id="btn-close-book-modal" type="button" class="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800" aria-label="Close modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="form-book" class="p-5 overflow-y-auto custom-scrollbar space-y-4">
+        <input type="hidden" id="field-id">
+
+        <!-- Open Library Quick Lookup -->
+        <div id="lookup-box" class="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="input-ol-query" class="text-xs font-semibold text-stone-600 dark:text-stone-300">Quick Auto-Fill (Open Library)</label>
+            <span class="text-[11px] text-stone-400">Optional</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="input-ol-query" type="text" placeholder="Search by title or ISBN..." class="flex-1 px-3 py-1.5 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40">
+            <button id="btn-ol-search" type="button" class="px-3 py-1.5 rounded-lg bg-stone-800 dark:bg-stone-200 text-white dark:text-stone-900 text-xs font-semibold hover:opacity-90 transition-opacity shrink-0">
+              Search
+            </button>
+          </div>
+          <div id="ol-results" class="hidden space-y-1 max-h-40 overflow-y-auto custom-scrollbar pt-1"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label for="field-title" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Title *</label>
+            <input id="field-title" type="text" required placeholder="e.g., Dune" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40">
+          </div>
+
+          <div>
+            <label for="field-author" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Author *</label>
+            <input id="field-author" type="text" required placeholder="e.g., Frank Herbert" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40">
+          </div>
+
+          <div>
+            <label for="field-genre" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Genre</label>
+            <input id="field-genre" type="text" list="genre-suggestions" placeholder="e.g., Science Fiction" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40">
+            <datalist id="genre-suggestions">
+              <option value="Science Fiction"></option>
+              <option value="Literary Fiction"></option>
+              <option value="Thriller"></option>
+              <option value="History"></option>
+              <option value="Biography"></option>
+              <option value="Non-Fiction"></option>
+              <option value="Fantasy"></option>
+              <option value="Finance & Economics"></option>
+              <option value="Mystery"></option>
+              <option value="Science"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="field-status" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Shelf</label>
+            <select id="field-status" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40">
+              <option value="reading">Currently Reading</option>
+              <option value="finished">Finished</option>
+              <option value="want">Want to Read</option>
+              <option value="paused">Paused</option>
+              <option value="dnf">Did Not Finish</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="field-format" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Format</label>
+            <select id="field-format" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40">
+              <option value="Print">Print</option>
+              <option value="E-book">E-book</option>
+              <option value="Audiobook">Audiobook</option>
+            </select>
+          </div>
+
+          <div class="col-span-2 sm:col-span-1">
+            <label for="field-rating" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Rating</label>
+            <select id="field-rating" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40">
+              <option value="0">Unrated</option>
+              <option value="5">★★★★★ (5.0)</option>
+              <option value="4.5">★★★★½ (4.5)</option>
+              <option value="4">★★★★☆ (4.0)</option>
+              <option value="3.5">★★★½☆ (3.5)</option>
+              <option value="3">★★★☆☆ (3.0)</option>
+              <option value="2.5">★★½☆☆ (2.5)</option>
+              <option value="2">★★☆☆☆ (2.0)</option>
+              <option value="1.5">★½☆☆☆ (1.5)</option>
+              <option value="1">★☆☆☆☆ (1.0)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Progress Tracking -->
+        <div class="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700/80 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-stone-600 dark:text-stone-300">Progress Tracking</span>
+            <select id="field-progress-mode" aria-label="Progress unit" class="px-2.5 py-1 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-xs font-medium">
+              <option value="pages">By Pages</option>
+              <option value="chapters">By Chapters</option>
+              <option value="percent">By Percent (%)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label id="label-progress-current" for="field-progress-current" class="block text-[11px] font-medium text-stone-500 dark:text-stone-400 mb-1">Current Page</label>
+              <input id="field-progress-current" type="number" min="0" placeholder="0" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-sm">
+            </div>
+            <div>
+              <label id="label-progress-total" for="field-progress-total" class="block text-[11px] font-medium text-stone-500 dark:text-stone-400 mb-1">Total Chapters/Pages</label>
+              <input id="field-progress-total" type="number" min="0" placeholder="320" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-sm">
+            </div>
+            <div>
+              <label for="field-book-pages" class="block text-[11px] font-medium text-stone-500 dark:text-stone-400 mb-1">Book Page Count</label>
+              <input id="field-book-pages" type="number" min="0" placeholder="e.g., 412" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-sm">
+            </div>
+          </div>
+        </div>
+
+        <!-- Dates -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="field-start-date" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Date Started</label>
+            <input id="field-start-date" type="date" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm">
+          </div>
+          <div>
+            <label for="field-finish-date" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Date Finished</label>
+            <input id="field-finish-date" type="date" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm">
+          </div>
+        </div>
+
+        <!-- Cover Cloth Color -->
+        <div>
+          <span class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1.5">Cover Accent</span>
+          <div id="color-swatches" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+
+        <!-- Notes -->
+        <div>
+          <label for="field-notes" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Notes, Quotes & Takeaways</label>
+          <textarea id="field-notes" rows="3" placeholder="Favorite lines, where you left off, or thoughts..." class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-2 border-t border-stone-100 dark:border-stone-800">
+          <button id="btn-delete-book" type="button" class="hidden px-3 py-2 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors">
+            Delete Book
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btn-cancel-book" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">
+              Cancel
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold shadow-sm transition-colors">
+              Save Book
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- QUICK PROGRESS MODAL -->
+  <div id="modal-progress" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-stone-900 w-full max-w-sm rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Update Progress</h3>
+        <button id="btn-close-progress-modal" type="button" class="p-1 rounded-lg text-stone-400 hover:text-stone-600" aria-label="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="progress-book-name" class="text-sm font-medium text-stone-600 dark:text-stone-300 truncate"></p>
+      <form id="form-progress" class="space-y-3">
+        <input type="hidden" id="progress-book-id">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label id="progress-modal-current-label" for="progress-modal-current" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Current</label>
+            <input id="progress-modal-current" type="number" min="0" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm">
+          </div>
+          <div>
+            <label id="progress-modal-total-label" for="progress-modal-total" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Total</label>
+            <input id="progress-modal-total" type="number" min="0" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm">
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button id="btn-mark-finished-quick" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors">
+            Mark Finished
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold">
+            Save
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- GOAL MODAL -->
+  <div id="modal-goal" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-stone-900 w-full max-w-sm rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Annual Reading Goal</h3>
+        <button id="btn-close-goal-modal" type="button" class="p-1 rounded-lg text-stone-400 hover:text-stone-600" aria-label="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-goal" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="input-goal-year" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Year</label>
+            <input id="input-goal-year" type="number" min="2000" max="2100" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm">
+          </div>
+          <div>
+            <label for="input-goal-target" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Books Target</label>
+            <input id="input-goal-target" type="number" min="1" max="500" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-goal" type="button" class="px-3.5 py-2 rounded-xl text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DATA / IMPORT-EXPORT MODAL -->
+  <div id="modal-data" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-stone-900 w-full max-w-md rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Your Library Data</h3>
+        <button id="btn-close-data-modal" type="button" class="p-1 rounded-lg text-stone-400 hover:text-stone-600" aria-label="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-stone-500 dark:text-stone-400">Everything stays private in your browser's local storage. Export backups anytime or import a JSON or Goodreads CSV export.</p>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-export-json" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-sm font-medium">
+          <i data-lucide="download" class="w-4 h-4 text-amber-700 dark:text-amber-400"></i>
+          Export JSON
+        </button>
+        <button id="btn-export-csv" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-sm font-medium">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-700 dark:text-emerald-400"></i>
+          Export CSV
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-stone-100 dark:border-stone-800 space-y-2">
+        <label for="input-import-file" class="block text-xs font-semibold text-stone-600 dark:text-stone-300">Import Backup (JSON or Goodreads CSV)</label>
+        <input id="input-import-file" type="file" accept=".json,.csv" class="block w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-stone-100 file:text-stone-700 dark:file:bg-stone-800 dark:file:text-stone-200 hover:file:bg-stone-200 cursor-pointer">
+      </div>
+
+      <div class="pt-2 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
+        <button id="btn-load-samples" type="button" class="text-xs font-medium text-amber-700 dark:text-amber-400 hover:underline">
+          + Add sample books
+        </button>
+        <button id="btn-reset-data" type="button" class="text-xs font-medium text-red-600 hover:underline">
+          Clear all books
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM DELETE / RESET MODAL -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-stone-900 w-full max-w-sm rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl p-5 space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-stone-600 dark:text-stone-300"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btn-confirm-cancel" type="button" class="px-3.5 py-2 rounded-xl text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800">Cancel</button>
+        <button id="btn-confirm-ok" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+    <i data-lucide="check" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+    <span id="toast-message">Saved</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'folio_book_tracker_v1';
+
+      const COVER_PALETTES = [
+        { id: 'slate',   bg: '#1E293B', accent: '#94A3B8', label: 'Midnight Slate' },
+        { id: 'forest',  bg: '#14532D', accent: '#86EFAC', label: 'Forest Cloth' },
+        { id: 'crimson', bg: '#7F1D1D', accent: '#FCA5A5', label: 'Oxblood' },
+        { id: 'indigo',  bg: '#312E81', accent: '#A5B4FC', label: 'Deep Indigo' },
+        { id: 'amber',   bg: '#78350F', accent: '#FCD34D', label: 'Warm Ochre' },
+        { id: 'teal',    bg: '#134E4A', accent: '#5EEAD4', label: 'Ocean Teal' },
+        { id: 'plum',    bg: '#581C87', accent: '#D8B4FE', label: 'Plum Velvet' },
+        { id: 'charcoal',bg: '#292524', accent: '#D6D3D1', label: 'Charcoal Linen' }
+      ];
+
+      const STATUS_META = {
+        all:      { label: 'All Books',         badge: 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300' },
+        reading:  { label: 'Reading',           badge: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300' },
+        finished: { label: 'Finished',          badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300' },
+        want:     { label: 'Want to Read',      badge: 'bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300' },
+        paused:   { label: 'Paused',            badge: 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300' },
+        dnf:      { label: 'DNF',               badge: 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300' }
+      };
+
+      const INITIAL_BOOKS = [
+        {
+          id: 'book-surface-detail',
+          title: 'Surface Detail',
+          author: 'Iain M. Banks',
+          genre: 'Science Fiction',
+          status: 'reading',
+          format: 'Print',
+          rating: 0,
+          progressMode: 'chapters',
+          progressCurrent: 12,
+          progressTotal: 0,
+          bookPages: 627,
+          startDate: '2026-12-01',
+          finishDate: '',
+          color: 'indigo',
+          notes: 'Paused and resumed — currently at the start of Chapter 12.',
+          updatedAt: Date.now()
+        }
+      ];
+
+      const SAMPLE_BOOKS = [
+        {
+          title: 'Project Hail Mary',
+          author: 'Andy Weir',
+          genre: 'Science Fiction',
+          status: 'finished',
+          format: 'Audiobook',
+          rating: 5,
+          progressMode: 'pages',
+          progressCurrent: 496,
+          progressTotal: 496,
+          bookPages: 496,
+          startDate: '2026-02-04',
+          finishDate: '2026-02-18',
+          color: 'slate',
+          notes: 'Fast-paced problem-solving sci-fi with a great central friendship.'
+        },
+        {
+          title: 'The Power Broker',
+          author: 'Robert A. Caro',
+          genre: 'Biography',
+          status: 'want',
+          format: 'Print',
+          rating: 0,
+          progressMode: 'pages',
+          progressCurrent: 0,
+          progressTotal: 1246,
+          bookPages: 1246,
+          startDate: '',
+          finishDate: '',
+          color: 'crimson',
+          notes: 'On the long-term reading list.'
+        },
+        {
+          title: 'Skunk Works',
+          author: 'Ben R. Rich & Leo Janos',
+          genre: 'History',
+          status: 'finished',
+          format: 'Print',
+          rating: 4.5,
+          progressMode: 'pages',
+          progressCurrent: 370,
+          progressTotal: 370,
+          bookPages: 370,
+          startDate: '2026-05-10',
+          finishDate: '2026-05-24',
+          color: 'charcoal',
+          notes: 'Inside look at the SR-71, F-117, and Lockheed Skunk Works engineering culture.'
+        },
+        {
+          title: 'Exhalation',
+          author: 'Ted Chiang',
+          genre: 'Science Fiction',
+          status: 'finished',
+          format: 'E-book',
+          rating: 4.5,
+          progressMode: 'pages',
+          progressCurrent: 368,
+          progressTotal: 368,
+          bookPages: 368,
+          startDate: '2026-08-03',
+          finishDate: '2026-08-19',
+          color: 'teal',
+          notes: 'Sharp, thought-provoking short stories on memory, time, and free will.'
+        }
+      ];
+
+      let state = {
+        books: [],
+        goalYear: 2026,
+        goalTarget: 12,
+        darkMode: false,
+        activeView: 'library', // 'library' | 'stats'
+        activeShelf: 'all',
+        search: '',
+        genreFilter: 'all',
+        sortBy: 'updated',
+        layout: 'grid', // 'grid' | 'list'
+        selectedColor: 'indigo'
+      };
+
+      let charts = { monthly: null, genres: null, ratings: null };
+      let confirmCallback = null;
+      let toastTimer = null;
+
+      // Safe localStorage helpers
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.books)) {
+              state.books = parsed.books;
+              state.goalYear = Number(parsed.goalYear) || 2026;
+              state.goalTarget = Number(parsed.goalTarget) || 12;
+              state.darkMode = Boolean(parsed.darkMode);
+              state.layout = parsed.layout === 'list' ? 'list' : 'grid';
+              return;
+            }
+          }
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+        state.books = INITIAL_BOOKS.map(b => ({ ...b }));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            books: state.books,
+            goalYear: state.goalYear,
+            goalTarget: state.goalTarget,
+            darkMode: state.darkMode,
+            layout: state.layout
+          }));
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-message').textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-4');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-4');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2400);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getPalette(colorId) {
+        return COVER_PALETTES.find(p => p.id === colorId) || COVER_PALETTES[0];
+      }
+
+      function formatStars(rating) {
+        if (!rating || rating <= 0) return '';
+        const full = Math.floor(rating);
+        const half = rating % 1 >= 0.5 ? 1 : 0;
+        const empty = 5 - full - half;
+        return '★'.repeat(full) + (half ? '½' : '') + '☆'.repeat(empty);
+      }
+
+      function getBookProgressInfo(book) {
+        if (book.status === 'finished') {
+          return { percent: 100, label: 'Completed' };
+        }
+        const cur = Number(book.progressCurrent) || 0;
+        const tot = Number(book.progressTotal) || 0;
+        if (book.progressMode === 'percent') {
+          const pct = Math.min(100, Math.max(0, cur));
+          return { percent: pct, label: `${pct}%` };
+        }
+        if (book.progressMode === 'chapters') {
+          if (tot > 0) {
+            const pct = Math.min(100, Math.round((cur / tot) * 100));
+            return { percent: pct, label: `Ch. ${cur} of ${tot} (${pct}%)` };
+          }
+          return { percent: cur > 0 ? 35 : 0, label: cur > 0 ? `Chapter ${cur}` : 'Not started' };
+        }
+        // pages
+        const pageTot = tot || Number(book.bookPages) || 0;
+        if (pageTot > 0) {
+          const pct = Math.min(100, Math.round((cur / pageTot) * 100));
+          return { percent: pct, label: `p. ${cur} / ${pageTot} (${pct}%)` };
+        }
+        return { percent: 0, label: cur > 0 ? `Page ${cur}` : 'Not started' };
+      }
+
+      function applyTheme() {
+        document.documentElement.classList.toggle('dark', state.darkMode);
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) {
+          themeMeta.setAttribute('content', state.darkMode ? '#0C0A09' : '#FAF8F5');
+        }
+        if (state.activeView === 'stats') {
+          renderCharts();
+        }
+      }
+
+      // KPIs & Goal
+      function renderKPIs() {
+        const finished = state.books.filter(b => b.status === 'finished');
+        const finishedInGoalYear = finished.filter(b => {
+          if (!b.finishDate) return false;
+          return String(b.finishDate).startsWith(String(state.goalYear));
+        });
+        const reading = state.books.filter(b => b.status === 'reading');
+
+        let totalPages = 0;
+        state.books.forEach(b => {
+          if (b.status === 'finished') {
+            totalPages += Number(b.bookPages) || Number(b.progressTotal) || 0;
+          } else if (b.progressMode === 'pages') {
+            totalPages += Number(b.progressCurrent) || 0;
+          }
+        });
+
+        const rated = state.books.filter(b => Number(b.rating) > 0);
+        const avgRating = rated.length
+          ? (rated.reduce((sum, b) => sum + Number(b.rating), 0) / rated.length).toFixed(2)
+          : '—';
+
+        document.getElementById('kpi-finished').textContent = finished.length;
+        document.getElementById('kpi-finished-year').textContent = `${finishedInGoalYear.length} in ${state.goalYear}`;
+        document.getElementById('kpi-reading').textContent = reading.length;
+        document.getElementById('kpi-pages').textContent = totalPages.toLocaleString();
+        document.getElementById('kpi-rating').textContent = avgRating;
+        document.getElementById('kpi-rated-count').textContent = `${rated.length} rated`;
+
+        const target = Math.max(1, Number(state.goalTarget) || 12);
+        const pct = Math.min(100, Math.round((finishedInGoalYear.length / target) * 100));
+        document.getElementById('goal-label').textContent = `${state.goalYear} Goal`;
+        document.getElementById('goal-fraction').textContent = `${finishedInGoalYear.length} / ${target}`;
+        document.getElementById('goal-percent').textContent = `${pct}%`;
+        document.getElementById('goal-bar').style.width = `${pct}%`;
+      }
+
+      function renderShelfTabs() {
+        const counts = {
+          all: state.books.length,
+          reading: 0,
+          finished: 0,
+          want: 0,
+          paused: 0,
+          dnf: 0
+        };
+        state.books.forEach(b => {
+          if (counts[b.status] !== undefined) counts[b.status]++;
+        });
+
+        const container = document.getElementById('shelf-tabs');
+        const keys = ['all', 'reading', 'finished', 'want', 'paused', 'dnf'];
+        container.innerHTML = keys.map(key => {
+          const active = state.activeShelf === key;
+          const cls = active
+            ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 shadow-xs'
+            : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800';
+          const badgeCls = active
+            ? 'bg-white/20 text-white dark:bg-stone-900/15 dark:text-stone-900'
+            : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400';
+          return `
+            <button type="button" data-shelf="${key}" class="shelf-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors shrink-0 ${cls}">
+              <span>${STATUS_META[key].label}</span>
+              <span class="px-1.5 py-0.5 rounded-md text-[11px] font-semibold ${badgeCls}">${counts[key]}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderGenreOptions() {
+        const select = document.getElementById('select-genre');
+        const genres = Array.from(new Set(state.books.map(b => (b.genre || '').trim()).filter(Boolean))).sort();
+        const current = state.genreFilter;
+        select.innerHTML = `<option value="all">All Genres</option>` +
+          genres.map(g => `<option value="${escapeHtml(g)}" ${current === g ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('');
+        if (current !== 'all' && !genres.includes(current)) {
+          state.genreFilter = 'all';
+        }
+      }
+
+      function getFilteredBooks() {
+        const q = state.search.trim().toLowerCase();
+        return state.books
+          .filter(b => state.activeShelf === 'all' || b.status === state.activeShelf)
+          .filter(b => state.genreFilter === 'all' || (b.genre || '').trim() === state.genreFilter)
+          .filter(b => {
+            if (!q) return true;
+            return (
+              (b.title || '').toLowerCase().includes(q) ||
+              (b.author || '').toLowerCase().includes(q) ||
+              (b.genre || '').toLowerCase().includes(q) ||
+              (b.notes || '').toLowerCase().includes(q)
+            );
+          })
+          .sort((a, b) => {
+            if (state.sortBy === 'title') return (a.title || '').localeCompare(b.title || '');
+            if (state.sortBy === 'author') return (a.author || '').localeCompare(b.author || '');
+            if (state.sortBy === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+            if (state.sortBy === 'finished') return (b.finishDate || '').localeCompare(a.finishDate || '');
+            return (b.updatedAt || 0) - (a.updatedAt || 0);
+          });
+      }
+
+      function renderBooks() {
+        const books = getFilteredBooks();
+        const container = document.getElementById('books-container');
+
+        if (!books.length) {
+          const isEmptyLibrary = state.books.length === 0;
+          container.innerHTML = `
+            <div class="bg-white dark:bg-stone-900 rounded-2xl border border-dashed border-stone-300 dark:border-stone-700 p-10 text-center space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-stone-100 dark:bg-stone-800 mx-auto flex items-center justify-center text-stone-400">
+                <i data-lucide="book-marked" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold">${isEmptyLibrary ? 'Your bookshelf is empty' : 'No matching books'}</h3>
+                <p class="text-sm text-stone-500 dark:text-stone-400 mt-1">
+                  ${isEmptyLibrary ? 'Add your first book or load a few sample titles to explore.' : 'Try clearing your search or switching shelves.'}
+                </p>
+              </div>
+              <div class="flex items-center justify-center gap-2 pt-1">
+                <button type="button" data-action="empty-add" class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold">
+                  + Add Book
+                </button>
+                ${isEmptyLibrary ? `
+                  <button type="button" data-action="empty-samples" class="px-4 py-2 rounded-xl border border-stone-200 dark:border-stone-700 text-sm font-medium hover:bg-stone-50 dark:hover:bg-stone-800">
+                    Load Sample Books
+                  </button>
+                ` : `
+                  <button type="button" data-action="empty-reset-filters" class="px-4 py-2 rounded-xl border border-stone-200 dark:border-stone-700 text-sm font-medium hover:bg-stone-50 dark:hover:bg-stone-800">
+                    Reset Filters
+                  </button>
+                `}
+              </div>
+            </div>
+          `;
+          lucide.createIcons();
+          return;
+        }
+
+        if (state.layout === 'list') {
+          container.innerHTML = `
+            <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm divide-y divide-stone-100 dark:divide-stone-800 overflow-hidden">
+              ${books.map(b => {
+                const pal = getPalette(b.color);
+                const prog = getBookProgressInfo(b);
+                const statusInfo = STATUS_META[b.status] || STATUS_META.reading;
+                return `
+                  <div class="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center gap-3 hover:bg-stone-50/70 dark:hover:bg-stone-800/40 transition-colors">
+                    <div class="flex items-center gap-3.5 flex-1 min-w-0">
+                      <div class="w-9 h-12 rounded-md book-spine shrink-0 flex items-center justify-center text-[10px] font-serif font-bold text-white/90 px-1 text-center leading-tight" style="background-color: ${pal.bg}">
+                        ${escapeHtml((b.title || 'B').slice(0, 2).toUpperCase())}
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <h3 class="font-semibold text-sm truncate">${escapeHtml(b.title)}</h3>
+                          <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${statusInfo.badge}">${statusInfo.label}</span>
+                        </div>
+                        <p class="text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5">
+                          ${escapeHtml(b.author)}${b.genre ? ' · ' + escapeHtml(b.genre) : ''}${b.bookPages ? ' · ' + b.bookPages + ' pp' : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+                      <div class="text-xs text-stone-500 dark:text-stone-400">
+                        ${b.rating > 0 ? `<span class="text-amber-500 font-medium">${formatStars(b.rating)}</span> <span class="ml-0.5">${Number(b.rating).toFixed(1)}</span>` : prog.label}
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        ${b.status === 'reading' ? `
+                          <button type="button" data-action="quick-progress" data-id="${escapeHtml(b.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60">
+                            Update
+                          </button>
+                        ` : ''}
+                        <button type="button" data-action="edit" data-id="${escapeHtml(b.id)}" class="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800" aria-label="Edit book">
+                          <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${books.map(b => {
+                const pal = getPalette(b.color);
+                const prog = getBookProgressInfo(b);
+                const statusInfo = STATUS_META[b.status] || STATUS_META.reading;
+                const dateLabel = b.status === 'finished' && b.finishDate
+                  ? `Finished ${b.finishDate}`
+                  : (b.startDate ? `Started ${b.startDate}` : '');
+                return `
+                  <article class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm hover:shadow-md transition-shadow p-4 flex flex-col justify-between gap-4">
+                    <div class="flex gap-4">
+                      <!-- Styled Book Cover -->
+                      <div class="w-20 h-28 rounded-lg book-spine shrink-0 p-2.5 flex flex-col justify-between text-white select-none cursor-pointer" data-action="edit" data-id="${escapeHtml(b.id)}" style="background-color: ${pal.bg}">
+                        <div class="text-[9px] uppercase tracking-wider font-semibold truncate" style="color: ${pal.accent}">
+                          ${escapeHtml(b.genre || b.format || 'Book')}
+                        </div>
+                        <div class="font-serif text-[11px] font-bold leading-snug line-clamp-3">
+                          ${escapeHtml(b.title)}
+                        </div>
+                        <div class="text-[9px] text-white/75 truncate">
+                          ${escapeHtml(b.author)}
+                        </div>
+                      </div>
+
+                      <!-- Details -->
+                      <div class="flex-1 min-w-0 flex flex-col justify-between">
+                        <div>
+                          <div class="flex items-start justify-between gap-2">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${statusInfo.badge}">${statusInfo.label}</span>
+                            <button type="button" data-action="edit" data-id="${escapeHtml(b.id)}" class="p-1 -mr-1 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800" aria-label="Edit book">
+                              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </div>
+                          <h3 class="mt-1.5 font-serif font-bold text-base leading-snug line-clamp-2">${escapeHtml(b.title)}</h3>
+                          <p class="text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5">${escapeHtml(b.author)}</p>
+                        </div>
+
+                        <div class="mt-2 flex items-center gap-2 flex-wrap text-xs">
+                          ${b.rating > 0 ? `<span class="text-amber-500 font-semibold">${formatStars(b.rating)} <span class="text-stone-500 dark:text-stone-400 font-normal">${Number(b.rating).toFixed(1)}</span></span>` : ''}
+                          ${b.format ? `<span class="text-[11px] text-stone-400">${escapeHtml(b.format)}</span>` : ''}
+                          ${b.bookPages ? `<span class="text-[11px] text-stone-400">· ${b.bookPages} pp</span>` : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    ${b.notes ? `
+                      <p class="text-xs text-stone-600 dark:text-stone-300 bg-stone-50 dark:bg-stone-800/60 rounded-xl px-3 py-2 line-clamp-2">
+                        ${escapeHtml(b.notes)}
+                      </p>
+                    ` : ''}
+
+                    <!-- Progress & Footer Actions -->
+                    <div class="space-y-2 pt-2 border-t border-stone-100 dark:border-stone-800">
+                      ${b.status === 'reading' || b.status === 'paused' ? `
+                        <div class="space-y-1">
+                          <div class="flex items-center justify-between text-xs">
+                            <span class="font-medium text-stone-600 dark:text-stone-300">${prog.label}</span>
+                            <div class="flex items-center gap-1.5">
+                              ${b.progressMode === 'chapters' ? `
+                                <button type="button" data-action="bump-chapter" data-id="${escapeHtml(b.id)}" class="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-[11px] font-semibold text-stone-700 dark:text-stone-200">
+                                  +1 Ch
+                                </button>
+                              ` : ''}
+                              <button type="button" data-action="quick-progress" data-id="${escapeHtml(b.id)}" class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                                Update
+                              </button>
+                            </div>
+                          </div>
+                          <div class="h-1.5 w-full rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden">
+                            <div class="h-full rounded-full bg-indigo-600 dark:bg-indigo-400 transition-all duration-300" style="width: ${prog.percent}%"></div>
+                          </div>
+                        </div>
+                      ` : `
+                        <div class="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+                          <span>${dateLabel || (b.genre ? escapeHtml(b.genre) : 'In library')}</span>
+                          ${b.status === 'want' ? `
+                            <button type="button" data-action="start-reading" data-id="${escapeHtml(b.id)}" class="font-semibold text-amber-700 dark:text-amber-400 hover:underline">
+                              Start Reading →
+                            </button>
+                          ` : ''}
+                        </div>
+                      `}
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        lucide.createIcons();
+      }
+
+      // STATS & CHARTS
+      function renderCharts() {
+        document.getElementById('stats-year-label').textContent = state.goalYear;
+        const isDark = state.darkMode;
+        const textColor = isDark ? '#A8A29E' : '#57534E';
+        const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+
+        // 1. Monthly Finished
+        const monthlyCounts = new Array(12).fill(0);
+        state.books.forEach(b => {
+          if (b.status === 'finished' && b.finishDate && String(b.finishDate).startsWith(String(state.goalYear))) {
+            const parts = b.finishDate.split('-');
+            const m = parseInt(parts[1], 10) - 1;
+            if (m >= 0 && m < 12) monthlyCounts[m]++;
+          }
+        });
+
+        if (charts.monthly) charts.monthly.destroy();
+        charts.monthly = new Chart(document.getElementById('chart-monthly'), {
+          type: 'bar',
+          data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+            datasets: [{
+              label: 'Books Finished',
+              data: monthlyCounts,
+              backgroundColor: '#B45309',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { stepSize: 1, color: textColor }, grid: { color: gridColor } },
+              x: { ticks: { color: textColor }, grid: { display: false } }
+            }
+          }
+        });
+
+        // 2. Genres
+        const genreMap = {};
+        state.books.forEach(b => {
+          const g = (b.genre || 'Uncategorized').trim();
+          genreMap[g] = (genreMap[g] || 0) + 1;
+        });
+        const genreLabels = Object.keys(genreMap);
+        const genreValues = Object.values(genreMap);
+        const doughnutColors = ['#B45309', '#312E81', '#15803D', '#0F766E', '#7F1D1D', '#6D28D9', '#57534E'];
+
+        if (charts.genres) charts.genres.destroy();
+        charts.genres = new Chart(document.getElementById('chart-genres'), {
+          type: 'doughnut',
+          data: {
+            labels: genreLabels.length ? genreLabels : ['No books yet'],
+            datasets: [{
+              data: genreValues.length ? genreValues : [1],
+              backgroundColor: genreValues.length ? doughnutColors.slice(0, genreLabels.length) : ['#E7E5E4'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: { position: 'right', labels: { color: textColor, boxWidth: 12, font: { size: 11 } } }
+            }
+          }
+        });
+
+        // 3. Ratings
+        const ratingBuckets = { '5★': 0, '4–4.5★': 0, '3–3.5★': 0, '2–2.5★': 0, '1–1.5★': 0 };
+        state.books.forEach(b => {
+          const r = Number(b.rating) || 0;
+          if (r >= 5) ratingBuckets['5★']++;
+          else if (r >= 4) ratingBuckets['4–4.5★']++;
+          else if (r >= 3) ratingBuckets['3–3.5★']++;
+          else if (r >= 2) ratingBuckets['2–2.5★']++;
+          else if (r >= 1) ratingBuckets['1–1.5★']++;
+        });
+
+        if (charts.ratings) charts.ratings.destroy();
+        charts.ratings = new Chart(document.getElementById('chart-ratings'), {
+          type: 'bar',
+          data: {
+            labels: Object.keys(ratingBuckets),
+            datasets: [{
+              label: 'Books',
+              data: Object.values(ratingBuckets),
+              backgroundColor: '#D97706',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { beginAtZero: true, ticks: { stepSize: 1, color: textColor }, grid: { color: gridColor } },
+              y: { ticks: { color: textColor }, grid: { display: false } }
+            }
+          }
+        });
+
+        // 4. Snapshot list
+        const formats = { Print: 0, 'E-book': 0, Audiobook: 0 };
+        state.books.forEach(b => {
+          const f = b.format || 'Print';
+          formats[f] = (formats[f] || 0) + 1;
+        });
+        const total = Math.max(1, state.books.length);
+        document.getElementById('stats-breakdown').innerHTML = Object.entries(formats).map(([fmt, count]) => {
+          const pct = Math.round((count / total) * 100);
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="font-medium">${escapeHtml(fmt)}</span>
+                <span class="text-stone-500 dark:text-stone-400">${count} (${state.books.length ? pct : 0}%)</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden">
+                <div class="h-full rounded-full bg-stone-700 dark:bg-stone-300" style="width: ${state.books.length ? pct : 0}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderKPIs();
+        renderShelfTabs();
+        renderGenreOptions();
+        renderBooks();
+        if (state.activeView === 'stats') {
+          renderCharts();
+        }
+      }
+
+      // Color Swatches in Book Modal
+      function renderColorSwatches(selectedId) {
+        state.selectedColor = selectedId || 'indigo';
+        const el = document.getElementById('color-swatches');
+        el.innerHTML = COVER_PALETTES.map(p => {
+          const active = p.id === state.selectedColor;
+          return `
+            <button type="button" data-color="${p.id}" title="${p.label}" class="w-7 h-7 rounded-full transition-transform ${active ? 'ring-2 ring-offset-2 ring-amber-600 dark:ring-offset-stone-900 scale-110' : 'hover:scale-105'}" style="background-color: ${p.bg}" aria-label="${p.label}"></button>
+          `;
+        }).join('');
+      }
+
+      function updateProgressLabels() {
+        const mode = document.getElementById('field-progress-mode').value;
+        const curLabel = document.getElementById('label-progress-current');
+        const totLabel = document.getElementById('label-progress-total');
+        const totInput = document.getElementById('field-progress-total');
+        if (mode === 'chapters') {
+          curLabel.textContent = 'Current Chapter';
+          totLabel.textContent = 'Total Chapters (opt.)';
+          totInput.disabled = false;
+        } else if (mode === 'percent') {
+          curLabel.textContent = 'Percent (%)';
+          totLabel.textContent = 'Total (100%)';
+          totInput.value = 100;
+          totInput.disabled = true;
+        } else {
+          curLabel.textContent = 'Current Page';
+          totLabel.textContent = 'Total Pages';
+          totInput.disabled = false;
+        }
+      }
+
+      // Open Add / Edit Book Modal
+      function openBookModal(bookId) {
+        const modal = document.getElementById('modal-book');
+        const form = document.getElementById('form-book');
+        form.reset();
+        document.getElementById('ol-results').classList.add('hidden');
+        document.getElementById('ol-results').innerHTML = '';
+        document.getElementById('input-ol-query').value = '';
+
+        const deleteBtn = document.getElementById('btn-delete-book');
+        const lookupBox = document.getElementById('lookup-box');
+
+        if (bookId) {
+          const book = state.books.find(b => b.id === bookId);
+          if (!book) return;
+          document.getElementById('modal-book-title').textContent = 'Edit Book';
+          document.getElementById('field-id').value = book.id;
+          document.getElementById('field-title').value = book.title || '';
+          document.getElementById('field-author').value = book.author || '';
+          document.getElementById('field-genre').value = book.genre || '';
+          document.getElementById('field-status').value = book.status || 'reading';
+          document.getElementById('field-format').value = book.format || 'Print';
+          document.getElementById('field-rating').value = String(book.rating || 0);
+          document.getElementById('field-progress-mode').value = book.progressMode || 'pages';
+          document.getElementById('field-progress-current').value = book.progressCurrent ?? '';
+          document.getElementById('field-progress-total').value = book.progressTotal ?? '';
+          document.getElementById('field-book-pages').value = book.bookPages ?? '';
+          document.getElementById('field-start-date').value = book.startDate || '';
+          document.getElementById('field-finish-date').value = book.finishDate || '';
+          document.getElementById('field-notes').value = book.notes || '';
+          renderColorSwatches(book.color || 'indigo');
+          deleteBtn.classList.remove('hidden');
+          lookupBox.classList.add('hidden');
+        } else {
+          document.getElementById('modal-book-title').textContent = 'Add Book';
+          document.getElementById('field-id').value = '';
+          document.getElementById('field-status').value = state.activeShelf !== 'all' ? state.activeShelf : 'reading';
+          document.getElementById('field-progress-mode').value = 'pages';
+          const today = new Date().toISOString().slice(0, 10);
+          if (document.getElementById('field-status').value === 'reading') {
+            document.getElementById('field-start-date').value = today;
+          }
+          renderColorSwatches(COVER_PALETTES[state.books.length % COVER_PALETTES.length].id);
+          deleteBtn.classList.add('hidden');
+          lookupBox.classList.remove('hidden');
+        }
+
+        updateProgressLabels();
+        modal.classList.remove('hidden');
+      }
+
+      function closeBookModal() {
+        document.getElementById('modal-book').classList.add('hidden');
+      }
+
+      // Open Library Search
+      async function searchOpenLibrary() {
+        const q = document.getElementById('input-ol-query').value.trim();
+        const resBox = document.getElementById('ol-results');
+        if (!q) return;
+
+        resBox.classList.remove('hidden');
+        resBox.innerHTML = `<p class="text-xs text-stone-500 py-1">Searching Open Library...</p>`;
+
+        try {
+          const resp = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=5`);
+          if (!resp.ok) throw new Error('Network error');
+          const data = await resp.json();
+          const docs = (data.docs || []).slice(0, 5);
+          if (!docs.length) {
+            resBox.innerHTML = `<p class="text-xs text-stone-500 py-1">No matches found. You can enter the details manually below.</p>`;
+            return;
+          }
+          resBox.innerHTML = docs.map((d, idx) => {
+            const title = d.title || 'Untitled';
+            const author = (d.author_name && d.author_name[0]) || 'Unknown Author';
+            const pages = d.number_of_pages_median || '';
+            const year = d.first_publish_year || '';
+            return `
+              <button type="button" data-ol-idx="${idx}" class="ol-pick w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-700/70 transition-colors flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold truncate">${escapeHtml(title)}</div>
+                  <div class="text-[11px] text-stone-500 dark:text-stone-400 truncate">${escapeHtml(author)}${year ? ' · ' + year : ''}${pages ? ' · ' + pages + ' pp' : ''}</div>
+                </div>
+                <span class="text-[11px] font-medium text-amber-700 dark:text-amber-400 shrink-0">Use</span>
+              </button>
+            `;
+          }).join('');
+
+          resBox.querySelectorAll('.ol-pick').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const doc = docs[Number(btn.dataset.olIdx)];
+              document.getElementById('field-title').value = doc.title || '';
+              document.getElementById('field-author').value = (doc.author_name && doc.author_name[0]) || '';
+              if (doc.number_of_pages_median) {
+                document.getElementById('field-book-pages').value = doc.number_of_pages_median;
+                if (document.getElementById('field-progress-mode').value === 'pages') {
+                  document.getElementById('field-progress-total').value = doc.number_of_pages_median;
+                }
+              }
+              resBox.classList.add('hidden');
+              showToast('Auto-filled book details');
+            });
+          });
+        } catch (err) {
+          resBox.innerHTML = `<p class="text-xs text-stone-500 py-1">Lookup unavailable offline—enter details manually below.</p>`;
+        }
+      }
+
+      // Quick Progress Modal
+      function openProgressModal(bookId) {
+        const book = state.books.find(b => b.id === bookId);
+        if (!book) return;
+        document.getElementById('progress-book-id').value = book.id;
+        document.getElementById('progress-book-name').textContent = `${book.title} — ${book.author}`;
+        const mode = book.progressMode || 'pages';
+        document.getElementById('progress-modal-current-label').textContent =
+          mode === 'chapters' ? 'Current Chapter' : (mode === 'percent' ? 'Percent (%)' : 'Current Page');
+        document.getElementById('progress-modal-total-label').textContent =
+          mode === 'chapters' ? 'Total Chapters' : (mode === 'percent' ? 'Total (100%)' : 'Total Pages');
+        document.getElementById('progress-modal-current').value = book.progressCurrent || 0;
+        document.getElementById('progress-modal-total').value = mode === 'percent' ? 100 : (book.progressTotal || book.bookPages || '');
+        document.getElementById('progress-modal-total').disabled = mode === 'percent';
+        document.getElementById('modal-progress').classList.remove('hidden');
+      }
+
+      // Confirm Modal
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onConfirm;
+        document.getElementById('modal-confirm').classList.remove('hidden');
+      }
+
+      // Export Helpers
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportCSV() {
+        const headers = ['Title', 'Author', 'Genre', 'Status', 'Format', 'Rating', 'Pages', 'ProgressMode', 'ProgressCurrent', 'ProgressTotal', 'DateStarted', 'DateFinished', 'Notes'];
+        const rows = state.books.map(b => [
+          b.title, b.author, b.genre, b.status, b.format, b.rating, b.bookPages,
+          b.progressMode, b.progressCurrent, b.progressTotal, b.startDate, b.finishDate, b.notes
+        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+        downloadFile([headers.join(','), ...rows].join('\n'), `folio-books-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
+        showToast('Exported CSV');
+      }
+
+      function exportJSON() {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          goalYear: state.goalYear,
+          goalTarget: state.goalTarget,
+          books: state.books
+        };
+        downloadFile(JSON.stringify(payload, null, 2), `folio-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+        showToast('Exported JSON backup');
+      }
+
+      function parseCSVLine(line) {
+        const result = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"' && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = !inQuotes;
+          } else if (ch === ',' && !inQuotes) {
+            result.push(cur);
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        result.push(cur);
+        return result;
+      }
+
+      function handleImportFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result || '');
+          try {
+            if (file.name.toLowerCase().endsWith('.json')) {
+              const parsed = JSON.parse(text);
+              const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.books) ? parsed.books : []);
+              if (!incoming.length) throw new Error('No books found');
+              const existingKeys = new Set(state.books.map(b => `${(b.title || '').toLowerCase()}|${(b.author || '').toLowerCase()}`));
+              let added = 0;
+              incoming.forEach((b, idx) => {
+                const key = `${(b.title || '').toLowerCase()}|${(b.author || '').toLowerCase()}`;
+                if (!existingKeys.has(key) && b.title) {
+                  state.books.push({
+                    id: b.id || `imp-${Date.now()}-${idx}`,
+                    title: b.title,
+                    author: b.author || 'Unknown',
+                    genre: b.genre || '',
+                    status: STATUS_META[b.status] ? b.status : 'finished',
+                    format: b.format || 'Print',
+                    rating: Number(b.rating) || 0,
+                    progressMode: b.progressMode || 'pages',
+                    progressCurrent: Number(b.progressCurrent) || 0,
+                    progressTotal: Number(b.progressTotal) || 0,
+                    bookPages: Number(b.bookPages) || 0,
+                    startDate: b.startDate || '',
+                    finishDate: b.finishDate || '',
+                    color: b.color || COVER_PALETTES[added % COVER_PALETTES.length].id,
+                    notes: b.notes || '',
+                    updatedAt: Date.now()
+                  });
+                  existingKeys.add(key);
+                  added++;
+                }
+              });
+              saveState();
+              renderAll();
+              document.getElementById('modal-data').classList.add('hidden');
+              showToast(`Imported ${added} book${added === 1 ? '' : 's'}`);
+            } else {
+              // CSV (supports Folio CSV or Goodreads CSV)
+              const lines = text.split(/\r?\n/).filter(l => l.trim());
+              if (lines.length < 2) throw new Error('Empty CSV');
+              const headers = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase());
+              const idxOf = (...names) => {
+                for (const n of names) {
+                  const idx = headers.indexOf(n);
+                  if (idx !== -1) return idx;
+                }
+                return -1;
+              };
+              const iTitle = idxOf('title');
+              const iAuthor = idxOf('author', 'author l-f');
+              const iShelf = idxOf('status', 'exclusive shelf');
+              const iRating = idxOf('rating', 'my rating');
+              const iPages = idxOf('pages', 'number of pages');
+              const iFinish = idxOf('datefinished', 'date read');
+              const iGenre = idxOf('genre', 'bookshelves');
+              const iNotes = idxOf('notes', 'my review');
+
+              if (iTitle === -1) throw new Error('Missing Title column');
+              const existingKeys = new Set(state.books.map(b => `${(b.title || '').toLowerCase()}|${(b.author || '').toLowerCase()}`));
+              let added = 0;
+
+              for (let r = 1; r < lines.length; r++) {
+                const cols = parseCSVLine(lines[r]);
+                const title = (cols[iTitle] || '').trim();
+                const author = (iAuthor !== -1 ? cols[iAuthor] : 'Unknown').trim();
+                if (!title) continue;
+                const key = `${title.toLowerCase()}|${author.toLowerCase()}`;
+                if (existingKeys.has(key)) continue;
+
+                const rawShelf = (iShelf !== -1 ? cols[iShelf] : '').toLowerCase().trim();
+                let status = 'finished';
+                if (rawShelf.includes('currently') || rawShelf === 'reading') status = 'reading';
+                else if (rawShelf.includes('to-read') || rawShelf === 'want') status = 'want';
+                else if (rawShelf === 'paused') status = 'paused';
+                else if (rawShelf === 'dnf') status = 'dnf';
+
+                const rawDate = (iFinish !== -1 ? cols[iFinish] : '').trim().replace(/\//g, '-');
+                const pages = iPages !== -1 ? (parseInt(cols[iPages], 10) || 0) : 0;
+
+                state.books.push({
+                  id: `csv-${Date.now()}-${r}`,
+                  title,
+                  author: author || 'Unknown',
+                  genre: (iGenre !== -1 ? cols[iGenre] : '').split(',')[0].trim(),
+                  status,
+                  format: 'Print',
+                  rating: iRating !== -1 ? (parseFloat(cols[iRating]) || 0) : 0,
+                  progressMode: 'pages',
+                  progressCurrent: status === 'finished' ? pages : 0,
+                  progressTotal: pages,
+                  bookPages: pages,
+                  startDate: '',
+                  finishDate: /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : '',
+                  color: COVER_PALETTES[added % COVER_PALETTES.length].id,
+                  notes: (iNotes !== -1 ? cols[iNotes] : '').trim(),
+                  updatedAt: Date.now()
+                });
+                existingKeys.add(key);
+                added++;
+              }
+              saveState();
+              renderAll();
+              document.getElementById('modal-data').classList.add('hidden');
+              showToast(`Imported ${added} book${added === 1 ? '' : 's'} from CSV`);
+            }
+          } catch (err) {
+            showToast('Could not parse file — check format');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // Wire Up Event Listeners
+      function bindEvents() {
+        // Navigation
+        const navLib = document.getElementById('btn-nav-library');
+        const navStats = document.getElementById('btn-nav-stats');
+        function setView(view) {
+          state.activeView = view;
+          document.getElementById('view-library').classList.toggle('hidden', view !== 'library');
+          document.getElementById('view-stats').classList.toggle('hidden', view !== 'stats');
+          navLib.className = view === 'library'
+            ? 'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
+            : 'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800';
+          navStats.className = view === 'stats'
+            ? 'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
+            : 'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800';
+          if (view === 'stats') renderCharts();
+        }
+        navLib.addEventListener('click', () => setView('library'));
+        navStats.addEventListener('click', () => setView('stats'));
+
+        // Theme toggle
+        document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+          state.darkMode = !state.darkMode;
+          saveState();
+          applyTheme();
+        });
+
+        // Add Book button
+        document.getElementById('btn-add-book').addEventListener('click', () => openBookModal(null));
+        document.getElementById('btn-close-book-modal').addEventListener('click', closeBookModal);
+        document.getElementById('btn-cancel-book').addEventListener('click', closeBookModal);
+
+        // Open Library search
+        document.getElementById('btn-ol-search').addEventListener('click', searchOpenLibrary);
+        document.getElementById('input-ol-query').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            searchOpenLibrary();
+          }
+        });
+
+        // Progress mode switch
+        document.getElementById('field-progress-mode').addEventListener('change', updateProgressLabels);
+
+        // Color swatches delegation
+        document.getElementById('color-swatches').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-color]');
+          if (btn) renderColorSwatches(btn.dataset.color);
+        });
+
+        // Submit Add/Edit Book
+        document.getElementById('form-book').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('field-id').value;
+          const status = document.getElementById('field-status').value;
+          const progressMode = document.getElementById('field-progress-mode').value;
+          const bookPages = parseInt(document.getElementById('field-book-pages').value, 10) || 0;
+          let progressCurrent = parseInt(document.getElementById('field-progress-current').value, 10) || 0;
+          let progressTotal = parseInt(document.getElementById('field-progress-total').value, 10) || 0;
+          let finishDate = document.getElementById('field-finish-date').value;
+
+          if (status === 'finished') {
+            if (!finishDate) finishDate = new Date().toISOString().slice(0, 10);
+            if (progressMode === 'pages' && (progressTotal || bookPages)) {
+              progressCurrent = progressTotal || bookPages;
+            } else if (progressMode === 'percent') {
+              progressCurrent = 100;
+            }
+          }
+
+          const record = {
+            id: id || `book-${Date.now()}`,
+            title: document.getElementById('field-title').value.trim(),
+            author: document.getElementById('field-author').value.trim(),
+            genre: document.getElementById('field-genre').value.trim(),
+            status,
+            format: document.getElementById('field-format').value,
+            rating: parseFloat(document.getElementById('field-rating').value) || 0,
+            progressMode,
+            progressCurrent,
+            progressTotal,
+            bookPages,
+            startDate: document.getElementById('field-start-date').value,
+            finishDate,
+            color: state.selectedColor,
+            notes: document.getElementById('field-notes').value.trim(),
+            updatedAt: Date.now()
+          };
+
+          if (id) {
+            const idx = state.books.findIndex(b => b.id === id);
+            if (idx !== -1) state.books[idx] = record;
+            showToast('Book updated');
+          } else {
+            state.books.unshift(record);
+            showToast('Book added to library');
+          }
+
+          saveState();
+          closeBookModal();
+          renderAll();
+        });
+
+        // Delete Book from Edit Modal
+        document.getElementById('btn-delete-book').addEventListener('click', () => {
+          const id = document.getElementById('field-id').value;
+          const book = state.books.find(b => b.id === id);
+          if (!book) return;
+          openConfirm('Delete Book', `Remove "${book.title}" from your library?`, () => {
+            state.books = state.books.filter(b => b.id !== id);
+            saveState();
+            closeBookModal();
+            renderAll();
+            showToast('Book removed');
+          });
+        });
+
+        // Shelf Tabs delegation
+        document.getElementById('shelf-tabs').addEventListener('click', (e) => {
+          const btn = e.target.closest('.shelf-tab-btn');
+          if (!btn) return;
+          state.activeShelf = btn.dataset.shelf;
+          renderShelfTabs();
+          renderBooks();
+        });
+
+        // Search, Genre, Sort
+        const searchInput = document.getElementById('input-search');
+        const clearSearchBtn = document.getElementById('btn-clear-search');
+        searchInput.addEventListener('input', () => {
+          state.search = searchInput.value;
+          clearSearchBtn.classList.toggle('hidden', !state.search);
+          renderBooks();
+        });
+        clearSearchBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          state.search = '';
+          clearSearchBtn.classList.add('hidden');
+          renderBooks();
+        });
+        document.getElementById('select-genre').addEventListener('change', (e) => {
+          state.genreFilter = e.target.value;
+          renderBooks();
+        });
+        document.getElementById('select-sort').addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          renderBooks();
+        });
+
+        // Layout switcher
+        const btnGrid = document.getElementById('btn-layout-grid');
+        const btnList = document.getElementById('btn-layout-list');
+        function setLayout(layout) {
+          state.layout = layout;
+          btnGrid.className = layout === 'grid'
+            ? 'p-1.5 rounded-lg transition-colors bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-sm'
+            : 'p-1.5 rounded-lg transition-colors text-stone-500 dark:text-stone-400';
+          btnList.className = layout === 'list'
+            ? 'p-1.5 rounded-lg transition-colors bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-sm'
+            : 'p-1.5 rounded-lg transition-colors text-stone-500 dark:text-stone-400';
+          saveState();
+          renderBooks();
+        }
+        btnGrid.addEventListener('click', () => setLayout('grid'));
+        btnList.addEventListener('click', () => setLayout('list'));
+
+        // Book Card Actions delegation
+        document.getElementById('books-container').addEventListener('click', (e) => {
+          const el = e.target.closest('[data-action]');
+          if (!el) return;
+          const action = el.dataset.action;
+          const id = el.dataset.id;
+
+          if (action === 'edit') {
+            openBookModal(id);
+          } else if (action === 'quick-progress') {
+            openProgressModal(id);
+          } else if (action === 'bump-chapter') {
+            const book = state.books.find(b => b.id === id);
+            if (!book) return;
+            book.progressCurrent = (Number(book.progressCurrent) || 0) + 1;
+            book.updatedAt = Date.now();
+            saveState();
+            renderAll();
+            showToast(`Updated to Chapter ${book.progressCurrent}`);
+          } else if (action === 'start-reading') {
+            const book = state.books.find(b => b.id === id);
+            if (!book) return;
+            book.status = 'reading';
+            if (!book.startDate) book.startDate = new Date().toISOString().slice(0, 10);
+            book.updatedAt = Date.now();
+            saveState();
+            renderAll();
+            showToast(`Started "${book.title}"`);
+          } else if (action === 'empty-add') {
+            openBookModal(null);
+          } else if (action === 'empty-samples') {
+            loadSampleBooks();
+          } else if (action === 'empty-reset-filters') {
+            state.activeShelf = 'all';
+            state.genreFilter = 'all';
+            state.search = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            renderAll();
+          }
+        });
+
+        // Quick Progress Modal handlers
+        document.getElementById('btn-close-progress-modal').addEventListener('click', () => {
+          document.getElementById('modal-progress').classList.add('hidden');
+        });
+        document.getElementById('form-progress').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('progress-book-id').value;
+          const book = state.books.find(b => b.id === id);
+          if (!book) return;
+          book.progressCurrent = parseInt(document.getElementById('progress-modal-current').value, 10) || 0;
+          const tot = parseInt(document.getElementById('progress-modal-total').value, 10) || 0;
+          if (book.progressMode !== 'percent') book.progressTotal = tot;
+          book.updatedAt = Date.now();
+          saveState();
+          document.getElementById('modal-progress').classList.add('hidden');
+          renderAll();
+          showToast('Progress updated');
+        });
+        document.getElementById('btn-mark-finished-quick').addEventListener('click', () => {
+          const id = document.getElementById('progress-book-id').value;
+          const book = state.books.find(b => b.id === id);
+          if (!book) return;
+          book.status = 'finished';
+          if (!book.finishDate) book.finishDate = new Date().toISOString().slice(0, 10);
+          if (book.progressMode === 'pages' && (book.progressTotal || book.bookPages)) {
+            book.progressCurrent = book.progressTotal || book.bookPages;
+          } else if (book.progressMode === 'percent') {
+            book.progressCurrent = 100;
+          }
+          book.updatedAt = Date.now();
+          saveState();
+          document.getElementById('modal-progress').classList.add('hidden');
+          renderAll();
+          showToast(`Finished "${book.title}"!`);
+        });
+
+        // Goal Modal handlers
+        document.getElementById('btn-edit-goal').addEventListener('click', () => {
+          document.getElementById('input-goal-year').value = state.goalYear;
+          document.getElementById('input-goal-target').value = state.goalTarget;
+          document.getElementById('modal-goal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-goal-modal').addEventListener('click', () => {
+          document.getElementById('modal-goal').classList.add('hidden');
+        });
+        document.getElementById('btn-cancel-goal').addEventListener('click', () => {
+          document.getElementById('modal-goal').classList.add('hidden');
+        });
+        document.getElementById('form-goal').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.goalYear = parseInt(document.getElementById('input-goal-year').value, 10) || 2026;
+          state.goalTarget = Math.max(1, parseInt(document.getElementById('input-goal-target').value, 10) || 12);
+          saveState();
+          document.getElementById('modal-goal').classList.add('hidden');
+          renderAll();
+          showToast('Reading goal updated');
+        });
+
+        // Data Modal handlers
+        document.getElementById('btn-data-modal').addEventListener('click', () => {
+          document.getElementById('input-import-file').value = '';
+          document.getElementById('modal-data').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-data-modal').addEventListener('click', () => {
+          document.getElementById('modal-data').classList.add('hidden');
+        });
+        document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+        document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+        document.getElementById('btn-stats-export').addEventListener('click', exportCSV);
+        document.getElementById('input-import-file').addEventListener('change', (e) => {
+          handleImportFile(e.target.files[0]);
+        });
+        document.getElementById('btn-load-samples').addEventListener('click', () => {
+          loadSampleBooks();
+          document.getElementById('modal-data').classList.add('hidden');
+        });
+        document.getElementById('btn-reset-data').addEventListener('click', () => {
+          openConfirm('Clear All Books', 'This will remove all books from your local browser library. Export a backup first if you want to keep them.', () => {
+            state.books = [];
+            saveState();
+            document.getElementById('modal-data').classList.add('hidden');
+            renderAll();
+            showToast('Library cleared');
+          });
+        });
+
+        // Confirm Modal handlers
+        document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+          document.getElementById('modal-confirm').classList.add('hidden');
+          confirmCallback = null;
+        });
+        document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+          document.getElementById('modal-confirm').classList.add('hidden');
+          if (typeof confirmCallback === 'function') confirmCallback();
+          confirmCallback = null;
+        });
+
+        // Close modals on backdrop click
+        ['modal-book', 'modal-progress', 'modal-goal', 'modal-data', 'modal-confirm'].forEach(id => {
+          document.getElementById(id).addEventListener('click', (e) => {
+            if (e.target.id === id) {
+              document.getElementById(id).classList.add('hidden');
+            }
+          });
+        });
+      }
+
+      function loadSampleBooks() {
+        const existingTitles = new Set(state.books.map(b => (b.title || '').toLowerCase()));
+        let added = 0;
+        SAMPLE_BOOKS.forEach((s, idx) => {
+          if (!existingTitles.has(s.title.toLowerCase())) {
+            state.books.push({
+              ...s,
+              id: `sample-${Date.now()}-${idx}`,
+              updatedAt: Date.now() - (idx + 1) * 1000
+            });
+            added++;
+          }
+        });
+        saveState();
+        renderAll();
+        showToast(added ? `Added ${added} sample books` : 'Sample books already in library');
+      }
+
+      // Initialize
+      loadState();
+      applyTheme();
+      bindEvents();
+      if (state.layout === 'list') {
+        document.getElementById('btn-layout-list').click();
+      } else {
+        renderAll();
+      }
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
